@@ -1,0 +1,4 @@
+deals.db
+__pycache__/
+*.pyc
+scan.log

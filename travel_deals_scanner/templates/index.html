@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Europe Travel Deals Scanner</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <h1>🌍 Europe Travel Deals Scanner</h1>
+      <p class="subtitle">Exceptionally cheap hotel &amp; Airbnb / vacation-rental deals across Europe</p>
+    </div>
+  </header>
+
+  <main>
+    <section class="toolbar">
+      <form method="get" class="filters">
+        <select name="category">
+          <option value="" {% if filters.category == '' %}selected{% endif %}>All categories</option>
+          <option value="hotel" {% if filters.category == 'hotel' %}selected{% endif %}>Hotels</option>
+          <option value="airbnb" {% if filters.category == 'airbnb' %}selected{% endif %}>Airbnb / Rentals</option>
+        </select>
+        <input type="number" name="max_price" placeholder="Max price" value="{{ filters.max_price }}" min="0" step="1">
+        <input type="text" name="location" placeholder="City or country" value="{{ filters.location }}">
+        <select name="sort">
+          <option value="price" {% if filters.sort == 'price' %}selected{% endif %}>Cheapest first</option>
+          <option value="newest" {% if filters.sort == 'newest' %}selected{% endif %}>Newest first</option>
+        </select>
+        <button type="submit">Filter</button>
+      </form>
+
+      <form method="post" action="{{ url_for('scan') }}">
+        <button type="submit" class="scan-btn">🔍 Scan the web now</button>
+      </form>
+    </section>
+
+    {% if request.args.get('scanned') %}
+    <div class="flash">
+      Scan finished — {{ request.args.get('new') }} new deal(s) found
+      {% if request.args.get('errors') and request.args.get('errors') != '0' %}
+        ({{ request.args.get('errors') }} source(s) unreachable){% endif %}.
+    </div>
+    {% endif %}
+
+    <section class="stats">
+      <span><strong>{{ stats.total }}</strong> deals tracked</span>
+      <span><strong>{{ stats.hot }}</strong> currently exceptionally cheap</span>
+      <span>Last scan: {{ stats.last_scan or 'never — click "Scan the web now"' }}</span>
+    </section>
+
+    {% if not deals %}
+      <p class="empty">No deals match your filters yet. Try widening the price/location filters, or run a scan.</p>
+    {% endif %}
+
+    <div class="deal-grid">
+      {% for deal in deals %}
+      <a class="deal-card {% if deal.is_hot_deal %}hot{% endif %}" href="{{ deal.url }}" target="_blank" rel="noopener noreferrer">
+        <div class="deal-top">
+          <span class="category-badge {{ deal.category }}">{{ deal.category | capitalize }}</span>
+          {% if deal.is_hot_deal %}<span class="hot-badge">🔥 Exceptionally cheap</span>{% endif %}
+        </div>
+        <h3>{{ deal.title }}</h3>
+        {% if deal.price_value %}
+          <div class="price">{{ deal.currency or '' }} {{ '%.0f'|format(deal.price_value) }}</div>
+        {% else %}
+          <div class="price price-unknown">Price in article</div>
+        {% endif %}
+        {% if deal.location %}<div class="location">📍 {{ deal.location }}</div>{% endif %}
+        <p class="summary">{{ deal.summary[:180] }}{% if deal.summary|length > 180 %}…{% endif %}</p>
+        <div class="deal-footer">
+          <span class="source">{{ deal.source }}</span>
+          <span class="date">{{ deal.published_at or deal.discovered_at }}</span>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+  </main>
+
+  <footer>
+    <p>Sources: curated travel-deal blogs + Google News search, filtered to hotel &amp; Airbnb/vacation-rental deals in Europe. Prices are best-effort extracted from article text — always verify on the linked site before booking.</p>
+  </footer>
+</body>
+</html>
